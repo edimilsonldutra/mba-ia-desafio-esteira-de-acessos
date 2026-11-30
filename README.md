@@ -40,7 +40,7 @@ flowchart LR
 
 - **`montar_entrada`** (código) monta o texto que o agente lê: o pedido original ou, numa continuação, o pedido original, o que já foi extraído, a pergunta feita e a resposta do RH. Ele inclui o catálogo de times, cargos e níveis, lido do diretório pelo MCP. Assim o agente devolve ids do catálogo e não precisa chamar ferramentas, o que deixa a leitura mais rápida e menos sujeita às falhas dos modelos menores ao chamar ferramentas.
 - **`ler_pedido`** é o agente: um `LlmAgent` com `output_schema` (`PedidoExtraido`: tipo, pessoa, time, cargo, nível). As instruções o proíbem de deduzir um dado que não foi escrito: o que falta vem `null`, e o que está fora do catálogo vem como foi escrito.
-  - **Modelo:** `gemini-2.5-flash`, configurável em `ESTEIRA_MODELO`. Medido em 2 a 4 s por chamada e acertou cargo e nível no masculino e no feminino. O `gemini-2.5-flash-lite` não está disponível para chaves novas.
+  - **Modelo:** `gemini-3.5-flash-lite`, configurável em `ESTEIRA_MODELO`. O desenvolvimento usou o `gemini-2.5-flash` e esgotou a cota diária dele no plano gratuito (20 requisições por dia por modelo). A validação final do roteiro inteiro foi feita com o `gemini-3.5-flash-lite`: cerca de 1 s por chamada, acertou cargo e nível no masculino e no feminino e não inventou o time do Rodrigo. Para validar com outro modelo, basta trocar a variável. O `gemini-2.5-flash-lite` não está disponível para chaves novas.
   - **Retentativa:** o cliente do Gemini repete `429` e `503` (`HttpRetryOptions`), e o nó ainda tem `RetryConfig`.
 - **`conferir`** (código) confere no diretório, pelo MCP, tudo o que o agente extraiu: o time (`consultar_time`), o cargo e o nível (`listar_cargos`) e, no desligamento, a pessoa (`consultar_colaborador`, que precisa estar ativa). Faltou dado ou o valor não existe: ele roteia para `perguntar_rh`. Está completo: roteia para `admissao` ou `desligamento`. Conferir em código, e não pelo agente, garante que um valor inventado nunca passa adiante.
 - **`perguntar_rh`** abre uma pendência `dado_faltante` e pausa com `RequestInput`. A resposta do RH volta para `montar_entrada` (laço): o agente relê com a resposta e `conferir` confere de novo. Nenhum nó de escrita está antes desse laço, então nada é criado até o pedido estar completo e conferido.
@@ -120,7 +120,7 @@ flowchart LR
 
 **Pré-requisitos:**
 - Python 3.12 e [uv](https://docs.astral.sh/uv/).
-- Uma chave do Google AI Studio com acesso ao `gemini-2.5-flash`. O fluxo do avaliador faz algumas dezenas de chamadas ao modelo.
+- Uma chave do Google AI Studio com acesso ao `gemini-3.5-flash-lite` (ou outro modelo em `ESTEIRA_MODELO`). O fluxo do avaliador faz uma chamada ao modelo por pedido e uma por resposta de dado faltante, cerca de dez no total.
 
 **Variáveis do `.env`** (copie de `.env.example`):
 
@@ -128,7 +128,7 @@ flowchart LR
 |---|---|---|
 | `GOOGLE_API_KEY` | sim | chave do Google AI Studio |
 | `GOOGLE_GENAI_USE_VERTEXAI` | não | `FALSE` (usa o AI Studio) |
-| `ESTEIRA_MODELO` | não | modelo do agente; padrão `gemini-2.5-flash` |
+| `ESTEIRA_MODELO` | não | modelo do agente; padrão `gemini-3.5-flash-lite` |
 | `NIMBUS_SISTEMAS_URL`, `NIMBUS_DIRETORIO_URL` | não | padrões `http://localhost:8100` e `http://localhost:8765/mcp` |
 | `ESTEIRA_PORTA` | não | padrão `8000` |
 

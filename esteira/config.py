@@ -9,7 +9,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 load_dotenv(RAIZ / ".env")
 
 # Modelo do agente que lê o pedido. A escolha está no README (seção Arquitetura).
-MODELO = os.environ.get("ESTEIRA_MODELO", "gemini-2.5-flash")
+MODELO = os.environ.get("ESTEIRA_MODELO", "gemini-3.5-flash-lite")
 
 SISTEMAS_URL = os.environ.get("NIMBUS_SISTEMAS_URL", "http://localhost:8100")
 DIRETORIO_MCP_URL = os.environ.get("NIMBUS_DIRETORIO_URL", "http://localhost:8765/mcp")
